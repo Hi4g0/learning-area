@@ -1,0 +1,85 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  ADMIN
+  CLIENT
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELED
+}
+
+// Models
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String?
+  role          UserRole @default(CLIENT)
+  business      Business? @relation(fields: [businessId], references: [id])
+  businessId    String?
+
+  // Social login fields
+  provider      String?
+  providerId    String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Business {
+  id              String     @id @default(cuid())
+  name            String
+  whatsappContact String
+  slug            String     @unique
+  colorHex        String     @default("#16a34a") // default green
+
+  users           User[]
+  services        Service[]
+  appointments    Appointment[]
+
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  business    Business @relation(fields: [businessId], references: [id])
+  businessId  String
+  name        String
+  durationMin Int
+  priceBrl    Decimal  @db.Decimal(10,2)
+
+  appointments Appointment[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  business     Business          @relation(fields: [businessId], references: [id])
+  businessId   String
+  clientName   String
+  clientPhone  String
+  service      Service           @relation(fields: [serviceId], references: [id])
+  serviceId    String
+  startTime    DateTime
+  status       AppointmentStatus @default(PENDING)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
